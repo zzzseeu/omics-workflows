@@ -288,11 +288,15 @@ def map_contacts(references, paired, metadata, directory, threads, raw=False):
     return merged, load(directory / "mapping.json")
 
 
-def plot_contacts(reference, agp, reads, metadata, directory, threads):
-    """在最终组装坐标下重做Hi-C比对和接触图，返回比对统计；保留图后清理BAM和索引。"""
+def plot_contacts(reference, agp, reads, metadata, directory, threads, existing_bam=None, existing_stats=None):
+    """在最终组装坐标下重做Hi-C比对和接触图，返回比对统计；若已有等价BAM则复用免去重复比对。"""
     directory.mkdir(parents=True, exist_ok=True)
-    paired = pair_records(reads, directory)
-    bam, statistics = map_contacts([reference], paired, metadata, directory / "mapping", threads)
+    if existing_bam is not None and existing_stats is not None:
+        bam = Path(existing_bam)
+        statistics = existing_stats
+    else:
+        paired = pair_records(reads, directory)
+        bam, statistics = map_contacts([reference], paired, metadata, directory / "mapping", threads)
     options = load(metadata)["settings"]["scaffolding"]
     execute(
         [
