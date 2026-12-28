@@ -163,6 +163,8 @@ def chromosomes(args, metadata, reads):
         stage = work / "result"
         paired = pair_records(reads, work)
         options = metadata["settings"]["scaffolding"]
+        reusable_bam = None
+        reusable_stats = None
         if strategy == "polyploid":
             reference = assembly / "unitigs.fa"
             bam, _ = map_contacts([reference], paired, args.metadata, work / "hic", args.threads, raw=True)
@@ -209,6 +211,10 @@ def chromosomes(args, metadata, reads):
             bam, linkage = map_contacts(references, paired, args.metadata, work / "hic", args.threads)
             linkage_path = work / "linkage.json"
             save(linkage_path, linkage)
+            hic_mode = options.get("hic_reference", "combined")
+            if hic_mode in ("combined", "per_haplotype"):
+                reusable_bam = bam
+                reusable_stats = linkage
             native = work / "haphic"
             gfas = [assembly / f"hap{i}.gfa" for i in (1, 2)] if strategy == "diploid" else []
             scaffold(
@@ -243,6 +249,8 @@ def chromosomes(args, metadata, reads):
             args.metadata,
             stage / "contact_maps",
             args.threads,
+            existing_bam=reusable_bam,
+            existing_stats=reusable_stats,
         )
         retain_files(stage / "contact_maps", {"contact_map.pdf", "separate_plots.pdf"})
         record.update(
